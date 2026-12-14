@@ -1,5 +1,30 @@
 # The case
 
+## Ready-to-print files
+
+[`case/stl/deck-case.stl`](../case/stl/deck-case.stl) and [`case/stl/deck-lid.stl`](../case/stl/deck-lid.stl)
+are made from the measured boards in this build (81 x 50 mm display with 69 x 50 mm glass, 30-pin
+ESP32), with the default style: "DECK" etched on the front, waves on the sides, a sound wave
+under the screen and a diamond tread. They're already turned the right way up for printing.
+
+| File | Footprint on the bed | Height | Volume |
+|---|---|---|---|
+| deck-case.stl | 88 x 88 mm | 41 mm | 79 cm³ |
+| deck-lid.stl | 88 x 58 mm | 46 mm | 127 cm³ |
+
+Different boards or style? Change the numbers in the designer below and download, or regenerate
+from the command line with Node.js (any field id from the designer can be overridden):
+
+```powershell
+node case\export_stl.js
+node case\export_stl.js gap=28 etch=HELLO sides=plain
+```
+
+Each part is several overlapping solids, the way the designer builds it. PrusaSlicer, Cura,
+Bambu Studio and OrcaSlicer merge them automatically when slicing.
+
+## The designer
+
 `case/index.html` is a parametric case designer. Open it in a browser (it loads three.js from
 cdnjs, so it needs an internet connection), type in your caliper measurements, spin the 3D
 model, and download two STL files: the case and the back lid.

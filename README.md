@@ -54,8 +54,8 @@ with 14 jumper wires, in a 3D-printed case.
 2. **Flash the firmware once:** [docs/BUILD.md](docs/BUILD.md). After this the app keeps it updated.
 3. **Set up the PC app:** [docs/SETUP.md](docs/SETUP.md). Python packages, Discord, Spotify,
    Wi-Fi, Wake-on-LAN, start at login.
-4. **Print a case:** [docs/CASE.md](docs/CASE.md). Type your caliper measurements into the case
-   designer and download the STL files.
+4. **Print a case:** ready-made STLs are in [case/stl](case/stl); [docs/CASE.md](docs/CASE.md)
+   explains printing, and how to make your own with the case designer if your boards differ.
 
 ## What's in the repo
 
@@ -72,6 +72,7 @@ firmware/
   gen_assets.py       pre-renders fonts and icons for the PC-off screen into assets.h
   hwtest/             a tiny sketch to check the wiring before anything else
 case/index.html       parametric 3D case designer with STL export
+case/stl/             ready-to-print case and lid (case/export_stl.js regenerates them)
 build_firmware.py     compiles the firmware and stages it for auto-update
 docs/                 wiring, build, setup, case, and the original style brief
 ```
