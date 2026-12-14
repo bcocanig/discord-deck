@@ -1,0 +1,25 @@
+{
+  "output": {
+    "devices": [
+      {"id": "headset",  "label": "Headset",  "icon": "headphones", "match": "G733"},
+      {"id": "speakers", "label": "Speakers", "icon": "volume",     "match": "AC511"}
+    ]
+  },
+  "controls": [
+    {"id": "mute",    "label": "Mute",        "icon": "microphone", "icon_active": "microphone-off", "action": {"type": "discord", "do": "toggle_mute"},   "active": {"muted": true},    "danger": true, "active_tag": "MUTED"},
+    {"id": "deafen",  "label": "Deafen",      "icon": "headphones", "icon_active": "headphones-off", "action": {"type": "discord", "do": "toggle_deafen"}, "active": {"deafened": true}, "danger": true, "active_tag": "DEAF"},
+    {"id": "launch",  "label": "Audio Setup", "icon": "settings",                                    "action": {"type": "launch", "programs": []}},
+    {"id": "prev",    "label": "Previous",    "icon": "player-track-prev",                           "action": {"type": "media", "key": "prev_track"}},
+    {"id": "play",    "label": "Play/Pause",  "icon": ["player-play", "player-pause"],               "action": {"type": "media", "key": "play_pause"}},
+    {"id": "next",    "label": "Next",        "icon": "player-track-next",                           "action": {"type": "media", "key": "next_track"}}
+  ],
+  "soundboard": [
+    {"id": "voicefx", "label": "Voice FX", "icon": "waveform",     "action": {"type": "hotkey", "keys": "ctrl+alt+f3", "toggles": "voicefx"}, "active": {"voicefx": true}},
+    {"id": "mic",     "label": "Mic",      "icon": "microphone-2", "dynamic": "mic", "action": {"type": "discord", "do": "cycle_mic", "inputs": [
+        {"label": "Headset", "match": "G733",         "icon": "microphone-2"},
+        {"label": "Cable",   "match": "CABLE Output", "icon": "plug-connected"}]}},
+    {"id": "sound1",  "label": "Sound 1",  "icon": "bell",         "action": {"type": "hotkey", "keys": "ctrl+alt+f1"}},
+    {"id": "sound2",  "label": "Sound 2",  "icon": "activity",     "action": {"type": "hotkey", "keys": "ctrl+alt+f2"}},
+    {"id": "sound3",  "label": "Sound 3",  "icon": "speakerphone", "action": {"type": "hotkey", "keys": "ctrl+alt+f4"}}
+  ]
+}

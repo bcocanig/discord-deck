@@ -1,0 +1,5 @@
+{
+  "version": 16,
+  "bin": "deck.bin",
+  "offset": "0x10000"
+}

@@ -1,0 +1,22 @@
+# Personal config: copy the *.example.json files and fill them in
+companion/config/members.json
+companion/config/spotify.json
+companion/config/touch.json
+
+# Runtime state and logs
+companion/state/
+__pycache__/
+*.pyc
+
+# Third-party bits installed by the setup steps (see docs/SETUP.md and docs/BUILD.md)
+companion/lib/
+companion/tools/esptool.exe
+
+# Screenshots with real people's names in them
+docs/pc-off-screen.png
+
+# Secrets never live in this folder (they're in %USERPROFILE%\.discorddeck), but just in case
+*.env
+wifi.json
+token.json
+spotify_token.json

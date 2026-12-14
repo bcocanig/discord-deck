@@ -1,0 +1,9 @@
+{
+  "guild_id": "YOUR_SERVER_ID",
+  "client_id": "YOUR_DISCORD_APP_CLIENT_ID",
+  "owner": "Server owner's display name",
+  "members": [
+    "Friend One",
+    "Friend Two"
+  ]
+}

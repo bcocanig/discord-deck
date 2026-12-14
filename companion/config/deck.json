@@ -1,0 +1,7 @@
+{
+  "brightness": 100,
+  "sleep_after_minutes": 10,
+  "wake_on_voice_join_seconds": 120,
+  "voice_alerts": true,
+  "alert_seconds": 5
+}

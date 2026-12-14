@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck case designer</title>
+<meta name="claude:search" content="A 3D-printable case designer for a small touch screen and an ESP32 board. Type caliper measurements into the form and a live 3D model of the box, back lid and a rounded wedge body with an etched front, a sound-wave panel on the base, patterned sides and a grip tread updates beside it; spin it, explode it and download STL files for a printer. Like a parametric enclosure generator or a mini CAD tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--soft:light-dark(#4a5170,#9aa3c4);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#c9d3f5,#26305a);--blue:#1240e0;--blue2:light-dark(#1240e0,#7b97ff);--warn:#e8251a;--ok:light-dark(#0f7a3a,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+header{background:var(--blue);color:#fff;padding:14px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+header h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.05}
+header p{margin:0;opacity:.85;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:sticky;top:0;align-self:start;padding:16px clamp(16px,2vw,24px);display:grid;gap:12px}
+@media(max-width:900px){#stage{position:static}}
+#view{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:6px;height:min(62vh,560px);overflow:hidden;touch-action:none;cursor:grab}
+#view canvas{display:block;width:100%;height:100%}
+#vtools{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}
+button,select,input{font:inherit}
+button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue2);outline-offset:1px}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+#figs{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+#figs .big{font-size:clamp(28px,3.6vw,42px);line-height:1.05}
+#figs small{color:var(--soft);font-size:14px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.inline{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
+input[type=range]{accent-color:var(--blue2);width:160px}
+#hint{background:var(--zone);border-left:4px solid var(--blue2);padding:10px 14px;border-radius:0 6px 6px 0;font-size:15px;min-height:64px}
+#hint b{display:block;font-family:"Space Grotesk",sans-serif}
+#warns{display:grid;gap:6px}
+#warns div{color:var(--warn);font-size:15px}
+#panel{padding:16px clamp(16px,2vw,24px) 48px;border-left:1px solid var(--line)}
+@media(max-width:900px){#panel{border-left:0;border-top:1px solid var(--line)}}
+#progress{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:6px}
+#bar{height:6px;background:var(--zone);border-radius:3px;overflow:hidden;margin-bottom:14px}
+#bar i{display:block;height:100%;background:var(--blue2);width:0}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 18px;padding:10px 0 0}
+legend{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:20px;padding:0 8px 0 0}
+fieldset p{margin:2px 0 10px;color:var(--soft);font-size:14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 112px 18px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.f label{font-size:15px}
+.f input,.f select{width:100%;min-height:40px;padding:6px 8px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
+.f select{text-align:left}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.dot.on{background:var(--ok);border-color:var(--ok)}
+#save{font-size:14px;color:var(--soft)}
+#out{width:100%;font:14px/1.45 ui-monospace,Consolas,monospace;padding:10px;border:2px solid var(--blue2);border-radius:6px;background:var(--bg);color:var(--ink)}
+.note{font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Deck case designer</h1><p>Filled in with your caliper measurements from 13 December. Change any number and the box rebuilds; the USB plug size is still a typical value.</p></header>
+<main>
+<section id="stage">
+  <div id="figs">
+    <div><span class="num big" id="dims">–</span><small>outside size, width × height × depth</small></div>
+    <div><span class="num big" id="win">–</span><small>glass opening</small></div>
+  </div>
+  <div id="view"><div id="loading">Loading the 3D view…</div>
+    <div id="vtools">
+      <button data-v="front">Front</button><button data-v="back">Back</button><button data-v="side">Side</button><button data-v="iso">3/4</button>
+    </div>
+  </div>
+  <div class="row">
+    <label class="inline">Pull apart <input type="range" id="explode" min="0" max="60" value="0"></label>
+    <label class="inline"><input type="checkbox" id="boards" checked> Show the boards</label>
+    <label class="inline"><input type="checkbox" id="desk" checked> On the desk</label>
+    <label class="inline"><input type="checkbox" id="xray"> See inside</label>
+  </div>
+  <div id="hint"><b>Tap a measurement</b>It explains what to measure, edge to edge, with the calipers.</div>
+  <div id="warns"></div>
+  <div class="row">
+    <button class="primary" id="dl-shell">Download case .stl</button>
+    <button class="primary" id="dl-lid">Download back lid .stl</button>
+    <button id="copy">Copy measurements</button>
+  </div>
+  <textarea id="out" readonly hidden rows="10" aria-label="Your measurements as text"></textarea>
+  <div class="note" id="dlnote">Print the case face down and the lid standing on its flat bottom. Small stick-on rubber feet underneath stop it sliding when you tap the screen.</div>
+</section>
+<section id="panel">
+  <div id="progress"><span id="count">0 measured</span><span id="save">Not saved yet</span></div>
+  <div id="bar"><i></i></div>
+  <form id="form" autocomplete="off"></form>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ---------------------------------------------------------------- measurements
+const GROUPS = [
+ ["Display board", "The red board, held landscape with the screen facing you.", [
+  ["pcbW","Board width (long side)",81,"Edge to edge across the long side of the red board, not counting the pins."],
+  ["pcbH","Board height (short side)",50,"Edge to edge across the short side of the red board."],
+  ["pcbT","Board thickness",1.5,"Thickness of the red board itself, at an edge with nothing on it. Usually 1.6."],
+  ["header","Pin header end (from the front)","right","Hold the screen facing you, landscape. Is the row of 14 pins at the left or right end?",["left","right"]],
+  ["holeD","Mounting hole diameter",2,"Inside diameter of a corner hole. If an M3 screw slides through, about 3.2."],
+  ["holeSX","Across two holes, long way",78,"Put the caliper's inside jaws into two corner holes along the long side and open them until they press the outer sides of the holes. Far edge to far edge."],
+  ["holeSY","Across two holes, short way",46,"Same, with two corner holes along the short side: far edge to far edge."],
+  ["hdrX","Pin row from its short edge",1,"From the short edge with the 14 pins to the centre of the pin row."]]],
+ ["Glass", "The glass panel on the front of the board. It sits in the opening, level with the case front, so your finger reaches every corner.", [
+  ["glassW","Glass width",69,"Edge to edge of the glass panel across the long side."],
+  ["glassH","Glass height",50,"Edge to edge of the glass across the short side."],
+  ["glassT","Glass stack thickness",4.1,"From the front of the red board to the front of the glass (glass plus the backlight under it). The glass face ends up level with the case front."],
+  ["glassX","Glass from the far short edge",5,"From the short edge of the board WITHOUT the pin header to the nearest edge of the glass."],
+  ["glassY","Glass from the top edge",0,"From the board's top long edge to the top of the glass. 0 if the glass reaches the edge."]]],
+ ["ESP32 board", "The black board. It sits on the back lid, pins pointing toward the screen.", [
+  ["espL","Board length",51,"Long side of the black board, end to end, not counting the USB plug."],
+  ["espW","Board width",28,"Short side of the black board, not counting the pins."],
+  ["espT","Board thickness",1.2,"Thickness of the black board itself."],
+  ["espPins","Pins in one row",15,"Count the pins down one long side (19 on the 38-pin board, 15 on the 30-pin one)."],
+  ["espRow","Pin row spacing",22.86,"Centre to centre between the two rows of pins, across the board."],
+  ["espHoles","Has mounting holes","yes","Does the black board have holes in its corners?",["yes","no"]],
+  ["espHoleD","Hole diameter",2,"Inside diameter of one of its holes."],
+  ["espSX","Across two holes, long way",49,"Inside jaws in two holes along the long side, opened to the far edges of both holes."],
+  ["espSY","Across two holes, short way",25,"Same, with two holes along the short side: far edge to far edge."],
+  ["usbSide","USB cable comes out the","top","Where the cable leaves the case. Top: the ESP32 stands upright with its USB end up (the case grows a little taller if needed).",["top","left","right"]],
+  ["usbW","USB plug width",12,"Width of the plug on your USB cable (the plastic part), plus a little."],
+  ["usbH","USB plug height",8,"Height of the plug's plastic part, plus a little."]]],
+ ["Fit and look", "How the box is built. The defaults print well on most printers.", [
+  ["gap","Space for wires between boards",26,"From the back of the red board to the ESP32: the jumpers need about 15 mm plus room to bend. Squeeze your wires and measure."],
+  ["standoff","ESP32 lift off the lid",6,"Room under the ESP32 for its metal can and USB socket."],
+  ["wall","Wall thickness",2,"Side walls. 2 mm is sturdy."],
+  ["front","Front thickness",2,"The frame around the glass. Must be thinner than the glass stack, or the glass sits below the surface."],
+  ["lidT","Back lid thickness",2,"Thickness of the back lid plate."],
+  ["clr","Room around the boards",0.5,"Extra space around the red board inside the box so it drops in."],
+  ["fit","Lid fit gap",0.25,"Gap between the lid's lip and the walls. Bigger = looser lid."],
+  ["margin","Gap around the glass",0.3,"Space between the glass edge and the opening, each side. Too small and the glass won't drop in."],
+  ["pilot","Screw pilot hole",1.6,"Hole in the posts for the screws to bite into: 1.6 for M2, 2.0 for M2.5, 2.5 for M3. Use the screw size that fits your board holes."],
+  ["tilt","Screen lean (0 = upright box)",45,"How far the screen leans back. The case becomes a wedge that sits flat on the desk; 45 faces you at a slant."]]],
+ ["Style", "The finishing touches. They are printed in, no paint or glue.", [
+  ["etch","Front etch","DECK","Letters cut 0.6 mm into the strip above the screen. Use A to Z, 0 to 9, - . ! ? : and * for a heart. Leave it empty for a plain front."],
+  ["sides","Side pattern","waves","Raised lines on both sides of the wedge. Waves follow the curve of the back; speed lines run toward the screen.",["waves","speed lines","plain"]],
+  ["base","Front of the base","sound wave","A pattern cut 0.8 mm into the upright panel below the screen. Sound wave: bars like a voice meter. Vents: even slots like an old radio.",["sound wave","vents","plain"]],
+  ["grip","Bottom texture","diamonds","A raised tread under the base so it stays put when you tap the screen.",["diamonds","ribs","plain"]]]]
+];
+const NOCOUNT = ["usbSide","header","espHoles","etch","sides","grip","base"];
+const FIELDS = GROUPS.flatMap(g => g[2]);
+const DEF = Object.fromEntries(FIELDS.map(f => [f[0], f[2]]));
+let vals = {...DEF}, touched = new Set(FIELDS.map(f => f[0]).filter(id => !["usbW","usbH","usbSide","gap","standoff","wall","front","lidT","clr","fit","margin","pilot","tilt","etch","sides","grip","base"].includes(id)));
+// Older saves stored hole centres; convert them to the far-edge-to-far-edge measurements.
+function migrate(v, t) {
+  if (v.holeX != null && v.holeSX == null) { v.holeSX = (v.pcbW ?? DEF.pcbW) - 2 * v.holeX + (v.holeD ?? DEF.holeD); if (t.has("holeX")) t.add("holeSX"); }
+  if (v.holeY != null && v.holeSY == null) { v.holeSY = (v.pcbH ?? DEF.pcbH) - 2 * v.holeY + (v.holeD ?? DEF.holeD); if (t.has("holeY")) t.add("holeSY"); }
+  if (v.espSX != null && v.espSpan !== 2) { const d = v.espHoleD ?? DEF.espHoleD; v.espSX += d; if (v.espSY != null) v.espSY += d; }
+  v.espSpan = 2; delete v.holeX; delete v.holeY;
+  if (v.base != null && !["sound wave", "vents", "plain"].includes(v.base)) v.base = "sound wave";
+}
+try { const s = JSON.parse(localStorage.getItem("deckcase2") || "null"); if (s) { const t = new Set(s.touched || []), v = {...(s.vals || {})}; migrate(v, t); Object.assign(vals, v); touched = t; } } catch (e) {}
+vals.espSpan = 2;
+
+const form = document.getElementById("form");
+form.innerHTML = GROUPS.map(([name, about, fs]) => `<fieldset><legend>${name}</legend><p>${about}</p>${fs.map(([id, label, d, hint, opts]) => `
+  <div class="f"><label for="${id}">${label}</label>${opts
+    ? `<select id="${id}">${opts.map(o => `<option>${o}</option>`).join("")}</select>`
+    : typeof d === "string" ? `<input id="${id}" type="text" maxlength="12" autocomplete="off" spellcheck="false">`
+    : `<input id="${id}" type="number" inputmode="decimal" step="0.1" min="0">`}<span class="dot" id="d-${id}" title="measured"></span></div>`).join("")}</fieldset>`).join("");
+function fillForm() {
+  for (const [id] of FIELDS) { document.getElementById(id).value = vals[id]; document.getElementById("d-" + id).classList.toggle("on", touched.has(id)); }
+  const n = FIELDS.filter(f => !NOCOUNT.includes(f[0]) && touched.has(f[0])).length, total = FIELDS.length - NOCOUNT.length;
+  document.getElementById("count").textContent = `${n} of ${total} measured`;
+  document.querySelector("#bar i").style.width = (100 * n / total) + "%";
+}
+fillForm();
+const hint = document.getElementById("hint");
+form.addEventListener("focusin", e => {
+  const f = FIELDS.find(x => x[0] === e.target.id); if (!f) return;
+  hint.innerHTML = `<b>${f[1]}</b>${f[3]}`;
+});
+form.addEventListener("submit", e => e.preventDefault());
+form.addEventListener("input", e => {
+  const id = e.target.id; if (!(id in DEF)) return;
+  const v = e.target.tagName === "SELECT" || e.target.type === "text" ? e.target.value : parseFloat(e.target.value);
+  if (typeof v === "number" && !isFinite(v)) return;
+  vals[id] = v; touched.add(id);
+  document.getElementById("d-" + id).classList.add("on");
+  fillForm(); schedule(); persist();
+});
+
+// ---------------------------------------------------------------- saving (db for Claude, local copy as backup)
+let db = null, saveT = 0;
+const saveEl = document.getElementById("save");
+function persist() {
+  try { localStorage.setItem("deckcase2", JSON.stringify({vals, touched: [...touched]})); } catch (e) {}
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    if (!db) { saveEl.textContent = "Saved in this browser"; return; }
+    try { await db.doc("case/measurements").set({vals, touched: [...touched], saved: new Date().toString()}); saveEl.textContent = "Saved, Claude can read it"; }
+    catch (e) { saveEl.textContent = "Couldn't save online, kept in this browser"; }
+  }, 900);
+}
+(async () => {
+  try {
+    db = await window.claude?.use?.("db");
+    if (!db) return;
+    const timer = setTimeout(() => { saveEl.textContent = "Online save is slow; kept in this browser"; }, 10000);
+    const snap = await db.doc("case/measurements").get();
+    clearTimeout(timer);
+    if (snap.exists && !touched.size) {
+      const d = snap.data();
+      const t = new Set(d.touched || []), v = {...(d.vals || {})}; migrate(v, t);
+      Object.assign(vals, v); touched = t;
+      fillForm(); schedule();
+    }
+    saveEl.textContent = snap.exists ? "Saved, Claude can read it" : "Saves as you type";
+  } catch (e) { db = null; }
+})();
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const txt = FIELDS.map(f => `${f[1]}: ${vals[f[0]]}${typeof vals[f[0]] === "number" ? " mm" : ""}${touched.has(f[0]) ? "" : " (not measured)"}`).join("\n");
+  const out = document.getElementById("out");
+  out.value = txt; out.hidden = false; out.focus(); out.select();
+  try { await navigator.clipboard.writeText(txt); saveEl.textContent = "Copied"; }
+  catch (e) { saveEl.textContent = "The text below is selected: press Ctrl+C to copy it"; }
+});
+
+// ---------------------------------------------------------------- geometry (mm; x right, y up, z toward you, front face at z = 0)
+function Mesh() { this.t = []; }
+Mesh.prototype.tri = function (a, b, c) { this.t.push(a, b, c); };
+Mesh.prototype.quad = function (a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); };
+Mesh.prototype.box = function (x0, y0, z0, x1, y1, z1) {
+  if (x1 - x0 < 0.01 || y1 - y0 < 0.01 || z1 - z0 < 0.01) return;
+  const P = (i, j, k) => [i ? x1 : x0, j ? y1 : y0, k ? z1 : z0];
+  this.quad(P(0,0,0), P(0,1,0), P(1,1,0), P(1,0,0)); this.quad(P(0,0,1), P(1,0,1), P(1,1,1), P(0,1,1));
+  this.quad(P(0,0,0), P(1,0,0), P(1,0,1), P(0,0,1)); this.quad(P(0,1,0), P(0,1,1), P(1,1,1), P(1,1,0));
+  this.quad(P(0,0,0), P(0,0,1), P(0,1,1), P(0,1,0)); this.quad(P(1,0,0), P(1,1,0), P(1,1,1), P(1,0,1));
+};
+Mesh.prototype.tube = function (cx, cy, z0, z1, ro, ri, n = 40) {
+  for (let i = 0; i < n; i++) {
+    const a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n;
+    const o = (r, ang, z) => [cx + r * Math.cos(ang), cy + r * Math.sin(ang), z];
+    this.quad(o(ro, a, z0), o(ro, b, z0), o(ro, b, z1), o(ro, a, z1));
+    this.quad(o(ri, a, z0), o(ri, a, z1), o(ri, b, z1), o(ri, b, z0));
+    this.quad(o(ro, a, z1), o(ro, b, z1), o(ri, b, z1), o(ri, a, z1));
+    this.quad(o(ro, a, z0), o(ri, a, z0), o(ri, b, z0), o(ro, b, z0));
+  }
+};
+// Convex polygon in (u, v), extruded 0..d; map(u, v, w) places it. Faces turned to point outward.
+Mesh.prototype.prism = function (poly, d, map) {
+  const tris = [], n = poly.length;
+  for (let i = 1; i < n - 1; i++) { tris.push([poly[0], poly[i], poly[i + 1], 0], [poly[0], poly[i + 1], poly[i], d]); }
+  const pts = [];
+  for (const [a, b, c, w] of tris) pts.push([map(...a, w), map(...b, w), map(...c, w)]);
+  for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; pts.push([map(...a, 0), map(...b, 0), map(...b, d)], [map(...a, 0), map(...b, d), map(...a, d)]); }
+  const cen = [0, 1, 2].map(k => pts.flat().reduce((s, p) => s + p[k], 0) / (pts.length * 3));
+  for (let [a, b, c] of pts) {
+    const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+    const nx = u[1]*v[2]-u[2]*v[1], ny = u[2]*v[0]-u[0]*v[2], nz = u[0]*v[1]-u[1]*v[0];
+    const out = nx*(a[0]-cen[0]) + ny*(a[1]-cen[1]) + nz*(a[2]-cen[2]);
+    if (out < 0) [b, c] = [c, b];
+    this.tri(a, b, c);
+  }
+};
+
+// 5x7 letters for the front etch, one string of 7 rows of 5 bits each
+const FONT = (() => {
+  const g = {
+    A:"01110 10001 10001 11111 10001 10001 10001", B:"11110 10001 10001 11110 10001 10001 11110",
+    C:"01110 10001 10000 10000 10000 10001 01110", D:"11110 10001 10001 10001 10001 10001 11110",
+    E:"11111 10000 10000 11110 10000 10000 11111", F:"11111 10000 10000 11110 10000 10000 10000",
+    G:"01110 10001 10000 10111 10001 10001 01111", H:"10001 10001 10001 11111 10001 10001 10001",
+    I:"01110 00100 00100 00100 00100 00100 01110", J:"00111 00010 00010 00010 00010 10010 01100",
+    K:"10001 10010 10100 11000 10100 10010 10001", L:"10000 10000 10000 10000 10000 10000 11111",
+    M:"10001 11011 10101 10101 10001 10001 10001", N:"10001 10001 11001 10101 10011 10001 10001",
+    O:"01110 10001 10001 10001 10001 10001 01110", P:"11110 10001 10001 11110 10000 10000 10000",
+    Q:"01110 10001 10001 10001 10101 10010 01101", R:"11110 10001 10001 11110 10100 10010 10001",
+    S:"01111 10000 10000 01110 00001 00001 11110", T:"11111 00100 00100 00100 00100 00100 00100",
+    U:"10001 10001 10001 10001 10001 10001 01110", V:"10001 10001 10001 10001 10001 01010 00100",
+    W:"10001 10001 10001 10101 10101 10101 01010", X:"10001 10001 01010 00100 01010 10001 10001",
+    Y:"10001 10001 01010 00100 00100 00100 00100", Z:"11111 00001 00010 00100 01000 10000 11111",
+    0:"01110 10001 10011 10101 11001 10001 01110", 1:"00100 01100 00100 00100 00100 00100 01110",
+    2:"01110 10001 00001 00010 00100 01000 11111", 3:"11111 00010 00100 00010 00001 10001 01110",
+    4:"00010 00110 01010 10010 11111 00010 00010", 5:"11111 10000 11110 00001 00001 10001 01110",
+    6:"00110 01000 10000 11110 10001 10001 01110", 7:"11111 00001 00010 00100 01000 01000 01000",
+    8:"01110 10001 10001 01110 10001 10001 01110", 9:"01110 10001 10001 01111 00001 00010 01100",
+    "-":"00000 00000 00000 11111 00000 00000 00000", ".":"00000 00000 00000 00000 00000 01100 01100",
+    "!":"00100 00100 00100 00100 00100 00000 00100", "?":"01110 10001 00001 00010 00100 00000 00100",
+    ":":"00000 01100 01100 00000 01100 01100 00000", "*":"00000 01010 11111 11111 01110 00100 00000",
+    " ":"00000 00000 00000 00000 00000 00000 00000" };
+  for (const k in g) g[k] = g[k].split(" ");
+  return g;
+})();
+// The strip above the screen, with the text (and a fine line either side) cut into its face.
+function etchStrip(mesh, text, x0, y0, x1, y1, f, warns) {
+  const chars = [...String(text || "").toUpperCase()].filter(ch => FONT[ch]);
+  while (chars.length && chars[chars.length - 1] === " ") chars.pop();
+  const H = y1 - y0, W = x1 - x0, ed = Math.min(0.6, f - 0.8);
+  if (!chars.length || ed < 0.3) { mesh.box(x0, y0, -f, x1, y1, 0); return; }
+  const tw = chars.length * 6 - 1;
+  let px = Math.min(0.8, (H - 1.4) / 7, (W - 16) / (tw + 8));
+  if (px < 0.5) { warns.push("The strip above the screen is too small for the etch: use fewer letters."); mesh.box(x0, y0, -f, x1, y1, 0); return; }
+  const cols = Math.floor((W - 8) / px), gx = x0 + (W - cols * px) / 2, gy = y0 + (H - 7 * px) / 2;
+  const t0 = Math.floor((cols - tw) / 2), lit = Array.from({ length: 7 }, () => new Array(cols).fill(false));
+  chars.forEach((ch, i) => FONT[ch].forEach((row, r) => [...row].forEach((b, c) => { if (b === "1") lit[r][t0 + i * 6 + c] = true; })));
+  for (let c = 0; c < cols; c++) if (c < t0 - 4 || c > t0 + tw + 3) lit[3][c] = true;
+  mesh.box(x0, y0, -f, x1, y1, -ed);
+  mesh.box(x0, y0, -ed, x1, gy, 0); mesh.box(x0, gy + 7 * px, -ed, x1, y1, 0);
+  mesh.box(x0, gy, -ed, gx, gy + 7 * px, 0); mesh.box(gx + cols * px, gy, -ed, x1, gy + 7 * px, 0);
+  lit.forEach((row, r) => {
+    const yt = gy + (7 - r) * px, yb = yt - px;
+    for (let c = 0; c < cols;) {
+      if (row[c]) { c++; continue; }
+      let e = c; while (e < cols && !row[e]) e++;
+      mesh.box(gx + c * px, yb, -ed, gx + e * px, yt, 0); c = e;
+    }
+  });
+}
+
+function build(p) {
+  const shell = new Mesh(), lid = new Mesh(), warns = [];
+  const w = p.wall, f = p.front, c = p.clr, endGap = 1.2, up = p.usbSide === "top";
+  // USB out the top: the ESP32 stands upright, so the inside must be at least its length tall.
+  // The extra height goes above the screen.
+  const IW = p.pcbW + 2 * c, IH = Math.max(p.pcbH + 2 * c, up ? p.espL + endGap + 3 : 0), OW = IW + 2 * w, OH = IH + 2 * w;
+  const Din = p.glassT + p.pcbT + p.gap + p.espT + p.standoff - f;   // inside depth behind the front frame
+  const zL = -f - Din, zB = zL - p.lidT;
+  const px0 = w + c, px1 = px0 + p.pcbW, py0 = w + c, py1 = py0 + p.pcbH;
+  const right = p.header === "right";
+  // x along the board measured from the end WITHOUT the header
+  const bx = s => right ? px0 + s : px1 - s;
+  const gx0 = Math.min(bx(p.glassX), bx(p.glassX + p.glassW)), gx1 = gx0 + p.glassW;
+  const gy1 = py1 - p.glassY, gy0 = gy1 - p.glassH;
+  // Opening = the glass outline plus a small gap; the glass face is flush with the front (z = 0)
+  const wx0 = Math.max(w, gx0 - p.margin), wx1 = Math.min(OW - w, gx1 + p.margin);
+  const wy0 = Math.max(w, gy0 - p.margin), wy1 = Math.min(OH - w, gy1 + p.margin);
+  const ax0 = gx0 + 4, ax1 = gx1 - 4, ay0 = gy0 + 3, ay1 = gy1 - 3;     // lit area, for the picture only
+  if (p.glassT - f < 0.4) warns.push("The front is as thick as the glass stack: make the front thinner so the glass sits level.");
+
+  // Front with the screen opening
+  shell.box(0, 0, -f, OW, wy0, 0);
+  etchStrip(shell, p.etch, 0, wy1, OW, OH, f, warns);
+  shell.box(0, wy0, -f, wx0, wy1, 0); shell.box(wx1, wy0, -f, OW, wy1, 0);
+
+  // ESP32 on the lid: USB end against the chosen wall, pins toward the screen
+  const left = p.usbSide === "left";
+  let ex0, ex1, ey0, ey1;
+  if (up) {
+    // upright, at the end away from the screen's pin header (clear of the lid's lip)
+    const inset = w + p.fit + 1.6 + 1;
+    if (p.header === "right") { ex0 = inset; ex1 = ex0 + p.espW; } else { ex1 = OW - inset; ex0 = ex1 - p.espW; }
+    ey1 = OH - w - endGap; ey0 = ey1 - p.espL;
+  }
+  else { ex0 = left ? w + endGap : OW - w - endGap - p.espL; ex1 = ex0 + p.espL; ey0 = OH / 2 - p.espW / 2; ey1 = ey0 + p.espW; }
+  const ez0 = zL + p.standoff, ez1 = ez0 + p.espT;
+  const uzc = zL + p.standoff - 1.6, uz0 = Math.max(zL + 0.2, uzc - p.usbH / 2), uz1 = Math.min(-f - 0.5, uzc + p.usbH / 2);
+  const uy0 = OH / 2 - p.usbW / 2, uy1 = OH / 2 + p.usbW / 2;
+  const ux0 = (ex0 + ex1) / 2 - p.usbW / 2, ux1 = (ex0 + ex1) / 2 + p.usbW / 2;
+
+  // Walls (the USB side gets its opening)
+  shell.box(0, 0, zL, OW, w, -f);
+  if (!up) shell.box(0, OH - w, zL, OW, OH, -f);
+  else {
+    shell.box(0, OH - w, zL, OW, OH, uz0); shell.box(0, OH - w, uz1, OW, OH, -f);
+    shell.box(0, OH - w, uz0, ux0, OH, uz1); shell.box(ux1, OH - w, uz0, OW, OH, uz1);
+  }
+  const side = (x0, x1, hole) => {
+    if (!hole) { shell.box(x0, w, zL, x1, OH - w, -f); return; }
+    shell.box(x0, w, zL, x1, OH - w, uz0); shell.box(x0, w, uz1, x1, OH - w, -f);
+    shell.box(x0, w, uz0, x1, uy0, uz1); shell.box(x0, uy1, uz0, x1, OH - w, uz1);
+  };
+  side(0, w, !up && left); side(OW - w, OW, !up && !left);
+
+  // Display posts: from the inside of the front to the front of the red board
+  const pr0 = Math.max(p.holeD / 2 + 1.2, p.pilot / 2 + 1.4), prMin = p.pilot / 2 + 0.8;
+  const holes = [[px0 + p.holeX, py0 + p.holeY], [px1 - p.holeX, py0 + p.holeY], [px0 + p.holeX, py1 - p.holeY], [px1 - p.holeX, py1 - p.holeY]];
+  for (const [hx, hy] of holes) {
+    // posts slim down to stay clear of the glass opening
+    const dx = Math.max(wx0 - hx, 0, hx - wx1), dy = Math.max(wy0 - hy, 0, hy - wy1);
+    const pr = Math.min(pr0, Math.hypot(dx, dy) - 0.2);
+    if (pr < prMin) { warns.push("A screw hole sits too close to the glass for a post: check the hole and glass positions."); continue; }
+    if (p.glassT - f >= 0.4) shell.tube(hx, hy, -p.glassT, -f, pr, p.pilot / 2);
+  }
+
+  // Lid: plate + lip that plugs into the walls (notched where the ESP32 sits against the wall)
+  lid.box(0, 0, zB, OW, OH, zL);
+  const lt = 1.6, lh = 4, i0 = w + p.fit, ix1 = OW - w - p.fit, iy0 = w + p.fit, iy1 = OH - w - p.fit;
+  lid.box(i0, iy0, zL, ix1, iy0 + lt, zL + lh);
+  if (!up) lid.box(i0, iy1 - lt, zL, ix1, iy1, zL + lh);
+  else { lid.box(i0, iy1 - lt, zL, Math.max(i0, ex0 - 1), iy1, zL + lh); lid.box(Math.min(ix1, ex1 + 1), iy1 - lt, zL, ix1, iy1, zL + lh); }
+  const lipSide = (x0, notch) => {
+    const a = iy0 + lt, b = iy1 - lt;
+    if (!notch) { lid.box(x0, a, zL, x0 + lt, b, zL + lh); return; }
+    lid.box(x0, a, zL, x0 + lt, Math.max(a, ey0 - 1), zL + lh); lid.box(x0, Math.min(b, ey1 + 1), zL, x0 + lt, b, zL + lh);
+  };
+  lipSide(i0, !up && left); lipSide(ix1 - lt, !up && !left);
+
+  if (p.espHoles === "yes") {
+    const cx = (ex0 + ex1) / 2, cy = (ey0 + ey1) / 2, r = Math.max(p.espHoleD / 2 + 1, p.pilot / 2 + 1.3);
+    const hx = up ? p.espSY : p.espSX, hy = up ? p.espSX : p.espSY;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) lid.tube(cx + sx * hx / 2, cy + sy * hy / 2, zL, ez0, r, p.pilot / 2);
+    if (p.espSX > p.espL || p.espSY > p.espW) warns.push("ESP32 hole spacing is bigger than the board.");
+  } else {
+    for (const [x, y] of [[ex0, ey0], [ex1 - 4, ey0], [ex0, ey1 - 4], [ex1 - 4, ey1 - 4]]) lid.box(x, y, zL, x + 4, y + 4, ez0);
+    const hz = ez1 + 1.2;
+    lid.box(ex0 - 1.6, ey0 - 1.6, zL, ex0 + 6, ey0 - 0.2, hz); lid.box(ex1 - 6, ey0 - 1.6, zL, ex1 + 1.6, ey0 - 0.2, hz);
+    lid.box(ex0 - 1.6, ey1 + 0.2, zL, ex0 + 6, ey1 + 1.6, hz); lid.box(ex1 - 6, ey1 + 0.2, zL, ex1 + 1.6, ey1 + 1.6, hz);
+  }
+
+  // Wedge body: the case leans back by `tilt` and rests on its bottom-back edge B. A solid wedge
+  // under the case's bottom (part of the case) and one behind the lid (part of the lid) reach the
+  // desk, so the whole thing sits flat. Profiles are worked out on the desk (Z forward, Y up, B at
+  // the origin) and turned into the case's own coordinates.
+  const th = Math.max(0, Math.min(70, p.tilt)) * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+  const OD = f + Din + p.lidT;
+  const toCase = ([Z, Y]) => [Y * co - Z * si, Y * si + Z * co + zB];   // -> case (y, z)
+  if (th > 0) {
+    // Base under the screen. A cut pattern on its upright front panel: the base is built short by
+    // the cut depth, and the panel's face layer is added in strips around the cuts.
+    const cut = p.base === "sound wave" || p.base === "vents";
+    const cd = cut ? 0.8 : 0, ZF = OD * co, Zf = ZF - cd, PH = Zf * si / co;
+    shell.prism([[0, 0], [Zf, PH], [Zf, 0]].map(toCase), OW, (y, z, x) => [x, y, z]);
+    if (cut) {
+      shell.prism([[Zf, PH], [ZF, OD * si], [ZF, PH]].map(toCase), OW, (y, z, x) => [x, y, z]);
+      const face = (x0, Y0, x1, Y1) => x1 - x0 > 0.01 && Y1 - Y0 > 0.01 &&
+        shell.prism([[x0, Y0], [x1, Y0], [x1, Y1], [x0, Y1]], cd, (x, Y, k) => { const [y, z] = toCase([Zf + k, Y]); return [x, y, z]; });
+      // slots: [x0, x1, Y0, Y1], left to right, not overlapping
+      const slots = [], mid = PH / 2, span = OW - 18, bw = 1.2;
+      if (p.base === "sound wave") {
+        const n = Math.floor(span / (2 * bw)), hMax = Math.min(PH - 6, 18);
+        for (let i = 0; i < n; i++) {
+          const u = (i + 0.5) / n, env = Math.sin(Math.PI * u) ** 1.5;
+          const wob = 0.55 + 0.45 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6));
+          const h = Math.max(bw, hMax * env * wob), x = (OW - n * 2 * bw) / 2 + i * 2 * bw + bw / 2;
+          slots.push([x, x + bw, mid - h / 2, mid + h / 2]);
+        }
+      } else {
+        const n = Math.floor(span / 4), h = Math.min(PH - 8, 12);
+        for (let i = 0; i < n; i++) { const x = (OW - (n * 4 - 2.5)) / 2 + i * 4; slots.push([x, x + 1.5, mid - h / 2, mid + h / 2]); }
+      }
+      let x = 0;
+      for (const [a, b, y0, y1] of slots) { face(x, 0, a, PH); face(a, 0, b, y0); face(a, y1, b, PH); x = b; }
+      face(x, 0, OW, PH);
+    }
+    // Rounded back: a quarter-ellipse from the screen's top edge E down to a heel on the desk,
+    // wrapping the case's top-back corner C with a few mm to spare. The fill between the
+    // curve and the box is split along the lid's back plane: the top part belongs to the case,
+    // the back part to the lid, so the lid still pulls straight off.
+    const E = [OD * co - OH * si, OD * si + OH * co], C = [-OH * si, OH * co];
+    const eb = E[1], ea = Math.abs(C[0] - E[0]) / Math.sqrt(Math.max(0.05, 1 - (C[1] / eb) ** 2)) + 6;
+    const arc = ph => [E[0] - ea * Math.sin(ph), eb * Math.cos(ph)];
+    const ahead = q => q[1] * si + q[0] * co;                 // > 0: in front of the lid's back plane
+    let lo = 0, hi = Math.PI / 2;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (ahead(arc(mid)) > 0) lo = mid; else hi = mid; }
+    const phP = lo, N = 28, topPts = [], backPts = [];
+    for (let i = 0; i <= N; i++) { const ph = phP * i / N; topPts.push(arc(ph)); }
+    for (let i = 0; i <= N; i++) { const ph = phP + (Math.PI / 2 - phP) * i / N; backPts.push(arc(ph)); }
+    const topFill = [C, ...topPts].map(toCase);               // C, E ... P
+    const backFill = [...backPts, [0, 0]].map(toCase);        // P ... heel, B
+    const ext = (mesh, poly, x0, x1) => x1 - x0 > 0.1 && mesh.prism(poly, x1 - x0, (y, z, x) => [x0 + x, y, z]);
+    if (up) { ext(shell, topFill, 0, ux0); ext(shell, topFill, ux1, OW); }   // slot for the USB cable
+    else ext(shell, topFill, 0, OW);
+    ext(lid, backFill, 0, OW);
+
+    // Which part a spot on the side (desk Z, Y) belongs to, and whether it is inside the outline.
+    const lidAt = (Z, Y) => { const sd = Z * co + Y * si, t = -Z * si + Y * co; return sd < 0 || (sd <= p.lidT && t >= 0 && t <= OH); };
+    const inside = (Z, Y, m) => Y >= m && Z * co + Y * si <= OD - m && Z <= OD * co - m &&
+      (Z >= E[0] || ((Z - E[0]) / (ea - m)) ** 2 + (Y / (eb - m)) ** 2 <= 1);
+    // Raised side lines: a strip 1.4 mm wide standing 0.8 mm off each side, built from short pieces
+    // so each piece belongs to one part (a small gap is left where the lid meets the case).
+    const rw = 1.4, rh = 0.8;
+    const rib = pts => {
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if (!inside(...a, 1.6) || !inside(...b, 1.6)) continue;
+        const la = lidAt(...a); if (la !== lidAt(...b)) continue;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue;
+        const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, nx = -ty * rw / 2, ny = tx * rw / 2, e = 0.04;
+        const A = [a[0] - tx * e, a[1] - ty * e], B = [b[0] + tx * e, b[1] + ty * e];
+        const quad = [[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]];
+        const mesh = la ? lid : shell;
+        mesh.prism(quad, rh, (Z, Y, k) => { const [y, z] = toCase([Z, Y]); return [-k, y, z]; });
+        mesh.prism(quad, rh, (Z, Y, k) => { const [y, z] = toCase([Z, Y]); return [OW + k, y, z]; });
+      }
+    };
+    if (p.sides === "waves") {
+      for (const d of [5, 10, 15, 20]) {
+        // forward from the top in a straight line until it meets the screen face, then round the back
+        const pts = [];
+        for (let i = 40; i > 0; i--) pts.push([E[0] + i, eb - d]);
+        for (let i = 0; i <= 100; i++) {
+          const q = arc(Math.PI / 2 * i / 100);
+          let nx = (q[0] - E[0]) / ea ** 2, ny = q[1] / eb ** 2; const l = Math.hypot(nx, ny) || 1;
+          pts.push([q[0] - nx / l * d, q[1] - ny / l * d]);
+        }
+        rib(pts);
+      }
+    } else if (p.sides === "speed lines") {
+      const frac = [0.92, 0.72, 0.55, 0.4, 0.28];
+      frac.forEach((fr, k) => {
+        const Y = eb * (0.22 + 0.13 * k); if (Y > eb - 4) return;
+        const Zb = E[0] - ea * Math.sqrt(1 - (Y / eb) ** 2) + 3, Zf = Math.min(OD * co, (OD - Y * si) / co) - 3;
+        const Z1 = Zb + (Zf - Zb) * fr, pts = [];
+        for (let i = 0; i <= 80; i++) pts.push([Zb + (Z1 - Zb) * i / 80, Y]);
+        rib(pts);
+      });
+    }
+    // Tread under the base: small raised pads that grip the desk
+    const gh = 0.6, Zh = E[0] - ea + 2.5, Zt = OD * co - 2.5;
+    const pad = (poly, Zc) => {
+      if (Math.abs(Zc) < 1.5) return;                       // keep clear of the lid seam
+      (Zc < 0 ? lid : shell).prism(poly, gh, (x, Z, k) => { const [y, z] = toCase([Z, -k]); return [x, y, z]; });
+    };
+    if (p.grip === "diamonds") {
+      const r = 1.4, pitch = 4;
+      for (let row = 0, Z = Zh + r; Z <= Zt - r; row++, Z += pitch / 2)
+        for (let x = 2.5 + r + (row % 2 ? pitch / 2 : 0); x <= OW - 2.5 - r; x += pitch)
+          pad([[x - r, Z], [x, Z - r], [x + r, Z], [x, Z + r]], Z);
+    } else if (p.grip === "ribs") {
+      for (let Z = Zh + 0.6; Z <= Zt - 0.6; Z += 3)
+        pad([[2.5, Z - 0.6], [OW - 2.5, Z - 0.6], [OW - 2.5, Z + 0.6], [2.5, Z + 0.6]], Z);
+    }
+  }
+  const toDesk = q => { const zl = q[2] - zB; return [q[0], q[1] * co + zl * si, -q[1] * si + zl * co]; };   // case -> desk (x, Y, Z)
+
+  // Jumper plugs: about 2.5 mm of plastic at the pin base + 14 mm plug. Do they fit?
+  const plug = 2.5 + 14, pcbBack = -p.glassT - p.pcbT;
+  if (ez1 + plug > pcbBack - 2) warns.push("The jumper plugs on the ESP32 reach the screen board: add more space for wires.");
+  if (pcbBack - plug < zL + 2) warns.push("The jumper plugs on the screen's pins reach the back lid: add more space for wires.");
+  // Checks
+  if (p.holeX < p.holeD / 2 || p.holeY < p.holeD / 2) warns.push("The across-the-holes numbers put a hole off the edge of the screen board: check them and the hole diameter.");
+  if (p.pilot >= p.holeD - 0.2 || (p.espHoles === "yes" && p.pilot >= p.espHoleD - 0.2))
+    warns.push(`Screw pilot hole (${p.pilot}) is too big for the board holes: a screw that fits a ${Math.min(p.holeD, p.espHoles === "yes" ? p.espHoleD : 99)} mm hole needs a smaller pilot (1.6 for M2, 2.0 for M2.5, 2.5 for M3).`);
+  if (!up && p.espL + endGap + 2 > IW) warns.push("The ESP32 is longer than the inside of the box.");
+  if (!up && p.espW + 4 > IH) warns.push("The ESP32 is wider than the inside of the box.");
+  if (up && p.espW + 4 > IW) warns.push("The ESP32 is wider than the inside of the box.");
+  if (p.glassX + p.glassW > p.pcbW + 0.01) warns.push("The glass runs past the board: check glass width and position.");
+  if (uz1 - uz0 < 3) warns.push("The USB opening is very small: give the ESP32 more lift.");
+
+  return { shell, lid, toDesk, th, warns, OW, OH, OD: f + Din + p.lidT, zL, zB, win: [wx1 - wx0, wy1 - wy0],
+    boards: { hdrX: right ? px1 - p.hdrX : px0 + p.hdrX, pcbBack: -p.glassT - p.pcbT, px0, px1, py0, py1, gx0, gx1, gy0, gy1, ax0, ax1, ay0, ay1, f, ex0, ex1, ey0, ey1, ez0, ez1, uzc, left, up, w }, p };
+}
+
+// ---------------------------------------------------------------- STL export
+function stl(mesh, tf) {
+  let t = mesh.t.map(tf.map); const zmin = Math.min(...t.map(q => q[2]));
+  t = t.map(q => [q[0], q[1], q[2] - zmin]);
+  const n = t.length / 3, buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
+  const head = "Discord Deck case, millimetres";
+  for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  let o = 84;
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = [t[3*i], t[3*i+1], t[3*i+2]];
+    const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+    let nx = u[1]*v[2]-u[2]*v[1], ny = u[2]*v[0]-u[0]*v[2], nz = u[0]*v[1]-u[1]*v[0];
+    const l = Math.hypot(nx, ny, nz) || 1;
+    for (const q of [nx / l, ny / l, nz / l, ...a, ...b, ...c]) { dv.setFloat32(o, q, true); o += 4; }
+    dv.setUint16(o, 0, true); o += 2;
+  }
+  return buf;
+}
+let model = null, downloads = null;
+const dlNote = document.getElementById("dlnote");
+(async () => { try { downloads = await window.claude?.use?.("downloads"); } catch (e) {}  })();
+async function save(name, buf) {
+  if (!downloads) {
+    // Opened as a plain file in a browser: save straight from the page
+    try {
+      const url = URL.createObjectURL(new Blob([buf], { type: "model/stl" })), link = document.createElement("a");
+      link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { dlNote.textContent = "Downloads aren't available in this view."; }
+    return;
+  }
+  try { await downloads.save({ filename: name, data: buf }); }
+  catch (e) { if (e && e.code !== "declined") dlNote.textContent = "Couldn't save the file (" + (e.code || "error") + ")."; }
+}
+document.getElementById("dl-shell").addEventListener("click", () => model && save("deck-case.stl", stl(model.shell, { map: q => [model.OW - q[0], q[1], -q[2]] })));
+document.getElementById("dl-lid").addEventListener("click", () => {
+  if (!model) return;
+  const m = model, flat = m.th > 0;
+  // turned, never mirrored, so the parts match the design
+  const map = flat ? q => { const [x, Y, Z] = m.toDesk(q); return [x, -Z, Y]; } : q => [q[0], q[1], q[2] - m.zB];
+  save("deck-lid.stl", stl(m.lid, { map }));
+});
+
+// ---------------------------------------------------------------- 3D view
+const view = document.getElementById("view");
+if (!window.THREE) { document.getElementById("loading").textContent = "The 3D view couldn't load. The numbers and downloads still work."; }
+const T = window.THREE;
+let standM = null, renderer, scene, cam, root, inner, lidG, deskM, boardsG, spin = { yaw: 0.6, pitch: 0.35, dist: 260 }, target = new (T ? T.Vector3 : Object)();
+function geo(mesh) {
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(mesh.t.flat(), 3));
+  g.computeVertexNormals();
+  return g;
+}
+const MAT = T && {
+  shell: new T.MeshStandardMaterial({ color: 0x1a1e2a, roughness: .7, metalness: .05, flatShading: true }),
+  lid: new T.MeshStandardMaterial({ color: 0x1240e0, roughness: .6, flatShading: true }),
+  legs: new T.MeshStandardMaterial({ color: 0x3a63f0, roughness: .6, flatShading: true }),
+  pcb: new T.MeshStandardMaterial({ color: 0xd3202a, roughness: .5, transparent: true, opacity: .9 }),
+  glass: new T.MeshStandardMaterial({ color: 0x0c0f16, roughness: .2, metalness: .2 }),
+  lit: new T.MeshBasicMaterial({ color: 0xffb000 }),
+  esp: new T.MeshStandardMaterial({ color: 0x111111, roughness: .5, transparent: true, opacity: .92 }),
+  can: new T.MeshStandardMaterial({ color: 0xc8ccd4, roughness: .3, metalness: .8 }),
+  usb: new T.MeshStandardMaterial({ color: 0x9aa0aa, metalness: .9, roughness: .3 }),
+  hdr: new T.MeshStandardMaterial({ color: 0x15161a, roughness: .7 }),
+  pin: new T.MeshStandardMaterial({ color: 0xd4a62a, metalness: .8, roughness: .3 }),
+  plug: new T.MeshStandardMaterial({ color: 0x3a3d46, roughness: .8 }),
+  desk: new T.MeshStandardMaterial({ color: 0x8a8f9c, roughness: .9, transparent: true, opacity: .35 })
+};
+function boxMesh(m, x0, y0, z0, x1, y1, z1) { const b = new Mesh(); b.box(x0, y0, z0, x1, y1, z1); return new T.Mesh(geo(b), m); }
+
+function initView() {
+  renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  view.prepend(renderer.domElement);
+  document.getElementById("loading").remove();
+  scene = new T.Scene();
+  cam = new T.PerspectiveCamera(35, 1, 1, 5000);
+  scene.add(new T.HemisphereLight(0xffffff, 0x445066, 0.9));
+  const sun = new T.DirectionalLight(0xffffff, 0.8); sun.position.set(120, 200, 260); scene.add(sun);
+  const fill = new T.DirectionalLight(0xffffff, 0.35); fill.position.set(-200, 60, -180); scene.add(fill);
+  root = new T.Group(); inner = new T.Group(); root.add(inner); scene.add(root);
+  deskM = new T.Mesh(new T.PlaneGeometry(600, 600), MAT.desk); deskM.rotation.x = -Math.PI / 2; scene.add(deskM);
+  const ro = new ResizeObserver(resize); ro.observe(view);
+  // drag to spin, wheel / pinch to zoom
+  let drag = null; const pts = new Map();
+  view.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); view.setPointerCapture(e.pointerId); drag = [e.clientX, e.clientY]; view.style.cursor = "grabbing"; });
+  view.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (drag && drag.pinch) spin.dist *= drag.pinch / d; drag = { pinch: d }; draw(); return; }
+    spin.yaw -= (e.clientX - prev[0]) * 0.01; spin.pitch = Math.max(-1.4, Math.min(1.4, spin.pitch + (e.clientY - prev[1]) * 0.01)); draw();
+  });
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) { drag = null; view.style.cursor = "grab"; } };
+  view.addEventListener("pointerup", up); view.addEventListener("pointercancel", up);
+  view.addEventListener("wheel", e => { e.preventDefault(); spin.dist = Math.max(60, Math.min(900, spin.dist * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+  for (const b of document.querySelectorAll("#vtools button")) b.addEventListener("click", () => {
+    const v = { front: [0, 0.05], back: [Math.PI, 0.1], side: [Math.PI / 2, 0.05], iso: [0.6, 0.35] }[b.dataset.v];
+    spin.yaw = v[0]; spin.pitch = v[1]; draw();
+  });
+}
+function resize() { const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); draw(); }
+function draw() {
+  if (!renderer) return;
+  const c = Math.cos(spin.pitch);
+  cam.position.set(target.x + spin.dist * c * Math.sin(spin.yaw), target.y + spin.dist * Math.sin(spin.pitch), target.z + spin.dist * c * Math.cos(spin.yaw));
+  cam.lookAt(target);
+  renderer.render(scene, cam);
+}
+function show(m) {
+  for (const ch of [...inner.children]) { inner.remove(ch); ch.traverse(o => o.geometry && o.geometry.dispose()); }
+  const ex = +document.getElementById("explode").value;
+  const xr = document.getElementById("xray").checked;
+  MAT.shell.transparent = xr; MAT.shell.opacity = xr ? 0.28 : 1; MAT.shell.depthWrite = !xr; MAT.shell.needsUpdate = true;
+  inner.add(new T.Mesh(geo(m.shell), MAT.shell));
+  lidG = new T.Group(); lidG.position.z = -ex;
+  lidG.add(new T.Mesh(geo(m.lid), MAT.lid));
+  inner.add(lidG);
+  const b = m.boards, p = m.p;
+  boardsG = new T.Group();
+  const zg = 0, zp = -p.glassT;
+  boardsG.add(boxMesh(MAT.pcb, b.px0, b.py0, zp - p.pcbT, b.px1, b.py1, zp));
+  boardsG.add(boxMesh(MAT.glass, b.gx0, b.gy0, zp, b.gx1, b.gy1, zg - 0.05));
+  boardsG.add(boxMesh(MAT.lit, b.ax0, b.ay0, zg - 0.2, b.ax1, b.ay1, zg - 0.04));
+  const espG = new T.Group();
+  espG.add(boxMesh(MAT.esp, b.ex0, b.ey0, b.ez0, b.ex1, b.ey1, b.ez1));
+  const mx = (b.ex0 + b.ex1) / 2, my = (b.ey0 + b.ey1) / 2;
+  if (b.up) {
+    espG.add(boxMesh(MAT.can, b.ex0 + 5, b.ey0 + 8, b.ez0 - 3.1, b.ex1 - 5, b.ey0 + 26, b.ez0));
+    espG.add(boxMesh(MAT.usb, mx - 4, b.ey1 - 5, b.uzc - 1.5, mx + 4, b.ey1 + 1, b.uzc + 1.5));
+  } else {
+    const canX = b.left ? b.ex1 - 26 : b.ex0 + 8;
+    espG.add(boxMesh(MAT.can, canX, b.ey0 + 5, b.ez0 - 3.1, canX + 18, b.ey1 - 5, b.ez0));
+    const ux = b.left ? b.ex0 - 1 : b.ex1 - 5;
+    espG.add(boxMesh(MAT.usb, ux, my - 4, b.uzc - 1.5, ux + 6, my + 4, b.uzc + 1.5));
+  }
+  // Pin rows with jumper plugs on them: screen pins point back, ESP32 pins point at the screen
+  const row = (g, x, y0, n, along, zBase, dir) => {
+    const len = n * 2.54, yS = y0 - len / 2;
+    const a = (u0, u1, v0, v1, z0, z1, m) => along === "y" ? g.add(boxMesh(m, v0, u0, Math.min(z0, z1), v1, u1, Math.max(z0, z1))) : g.add(boxMesh(m, u0, v0, Math.min(z0, z1), u1, v1, Math.max(z0, z1)));
+    a(yS, yS + len, x - 1.27, x + 1.27, zBase, zBase + dir * 2.5, MAT.hdr);
+    for (let i = 0; i < n; i++) {
+      const u = yS + 2.54 * i;
+      a(u + 0.15, u + 2.39, x - 1.2, x + 1.2, zBase + dir * 2.5, zBase + dir * 16.5, MAT.plug);
+      a(u + 0.95, u + 1.59, x - 0.32, x + 0.32, zBase - dir * 1.5, zBase + dir * 2.6, MAT.pin);
+    }
+  };
+  row(boardsG, b.hdrX, (b.py0 + b.py1) / 2, 14, "y", b.pcbBack - p.pcbT * 0, -1);
+  const n = Math.max(1, Math.round(p.espPins)), mxE = (b.ex0 + b.ex1) / 2, myE = (b.ey0 + b.ey1) / 2;
+  if (b.up) { for (const sx of [-1, 1]) row(espG, mxE + sx * p.espRow / 2, myE, n, "y", b.ez1, 1); }
+  else { for (const sy of [-1, 1]) row(espG, myE + sy * p.espRow / 2, mxE, n, "x", b.ez1, 1); }
+  lidG.add(espG);
+  inner.add(boardsG);
+  boardsG.visible = espG.visible = document.getElementById("boards").checked;
+  boardsG.userData.esp = espG;
+  // pose: standing on the desk, resting on the back bottom edge, leaning back
+  const onDesk = document.getElementById("desk").checked, th = Math.max(0, Math.min(70, p.tilt)) * Math.PI / 180;
+  inner.position.set(-m.OW / 2, 0, -m.zB);
+  root.rotation.x = onDesk ? -th : 0;
+  root.position.set(0, 0, 0);
+  deskM.visible = onDesk;
+  target.set(0, m.OH * 0.45, -m.OD * 0.3);
+  spin.dist = Math.max(spin.dist, 1);
+  draw();
+}
+
+// ---------------------------------------------------------------- rebuild loop
+const warnsEl = document.getElementById("warns");
+let rt = 0;
+function schedule() { clearTimeout(rt); rt = setTimeout(rebuild, 60); }
+function rebuild() {
+  const p = {}; for (const [id] of FIELDS) p[id] = vals[id];
+  // far-edge-to-far-edge -> centre spacing (minus one hole diameter); holes sit evenly on the board
+  p.holeX = (p.pcbW - (p.holeSX - p.holeD)) / 2; p.holeY = (p.pcbH - (p.holeSY - p.holeD)) / 2;
+  p.espSX = vals.espSX - p.espHoleD; p.espSY = vals.espSY - p.espHoleD;
+  model = build(p);
+  document.getElementById("dims").textContent = `${model.OW.toFixed(1)} × ${model.OH.toFixed(1)} × ${model.OD.toFixed(1)} mm`;
+  document.getElementById("win").textContent = `${model.win[0].toFixed(1)} × ${model.win[1].toFixed(1)}`;
+  warnsEl.innerHTML = [...new Set(model.warns)].map(w => `<div>⚠ ${w}</div>`).join("");
+  if (T) { if (!renderer) { initView(); } show(model); }
+}
+document.getElementById("explode").addEventListener("input", e => { if (lidG) { lidG.position.z = -e.target.value; draw(); } });
+document.getElementById("boards").addEventListener("change", schedule);
+document.getElementById("desk").addEventListener("change", schedule);
+document.getElementById("xray").addEventListener("change", schedule);
+rebuild();
+}
+</script>
+</body>
+</html>
