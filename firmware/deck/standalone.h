@@ -412,17 +412,29 @@ static void standaloneDump() {
 // ---------------------------------------------------------------- mode + brightness
 
 static bool standaloneShown = false;
-static uint32_t lastStandDraw = 0, drawnSeq = 0, tapUntil = 0;
+static uint32_t lastStandDraw = 0, drawnSeq = 0;
 static uint8_t pcBright = 255;                 // the PC's last non-zero brightness
 
-static bool anyoneInVoice(const Snap &s) {
-  for (int j = 0; j < s.nm; j++) if (s.m[j].chan >= 0) return true;
-  return false;
+// Nobody is usually around while the PC is off, so the screen rests at 5% and only lights up for
+// a minute when the PC goes away, or for 15 minutes after a tap.
+static const uint8_t SOLO_DIM = 13;                          // 5% of 255
+static const uint32_t SOLO_START_MS = 60UL * 1000, SOLO_TAP_MS = 15UL * 60 * 1000;
+static bool soloLit = false;
+static uint32_t soloLitAt = 0, soloLitFor = 0;
+
+static void soloLight(uint32_t ms) {           // 0 = dim now
+  soloLit = ms > 0;
+  soloLitAt = millis();
+  soloLitFor = ms;
+  setBacklight(soloLit ? pcBright : min<uint8_t>(pcBright, SOLO_DIM));
+  const char *msg = soloLit ? "solo: screen lit" : "solo: screen dimmed";
+  sendMsg('L', (const uint8_t *)msg, strlen(msg));
 }
 
 // Called from loop(): draws the PC-off screen when the app is away and Wi-Fi is set up.
 static void standaloneTick() {
   if (linkUp || !cfgSsid.length()) return;
+  if (soloLit && millis() - soloLitAt >= soloLitFor) soloLight(0);
   static bool wasArmed = false;
   bool armed = (int32_t)(wakeArmedUntil - millis()) > 0;
   bool due = !standaloneShown || snapSeq != drawnSeq || millis() - lastStandDraw > 5000 || armed != wasArmed;
@@ -436,16 +448,15 @@ static void standaloneTick() {
   renderStandalone(s);
   lastStandDraw = millis();
   standaloneShown = true;
-  // Full brightness while someone is in voice or after a tap; dimmer otherwise.
-  bool bright = anyoneInVoice(s) || (int32_t)(tapUntil - millis()) > 0;
-  setBacklight(bright ? pcBright : max<uint8_t>(pcBright / 3, 20));
 }
 
 // A finger landed while the PC-off screen is up (raw XPT2046 reading).
 static void standaloneTap(uint16_t rx, uint16_t ry) {
-  tapUntil = millis() + 60000;
-  standaloneShown = false;                     // redraw now with the new brightness
-  if (!wakeButton()) return;
+  if (!cfgSsid.length()) return;
+  bool wasLit = soloLit;
+  soloLight(SOLO_TAP_MS);
+  standaloneShown = false;                     // redraw now
+  if (!wasLit || !wakeButton()) return;        // the tap that lights the screen does nothing else
   float sx = tcal[0] * rx + tcal[1] * ry + tcal[2], sy = tcal[3] * rx + tcal[4] * ry + tcal[5];
   bool onButton = sx >= WB_X0 - 6 && sx <= WB_X1 + 6 && sy >= WB_Y0 - 10;
   if (!onButton) { wakeArmedUntil = 0; return; }

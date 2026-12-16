@@ -40,7 +40,7 @@
 #include <WiFiUdp.h>
 #include <driver/gpio.h>
 
-static const uint8_t FW_VERSION = 16;
+static const uint8_t FW_VERSION = 17;
 
 // Wiring: all on the board's bottom row (see progress doc).
 static const int PIN_SCK = 18, PIN_MISO = 19, PIN_MOSI = 23;
@@ -527,7 +527,8 @@ static void linkWatch() {
   // No heartbeat for 6 s: the PC app has gone. Dim the backlight until it returns.
   if (linkUp && millis() - lastRx > 6000) {
     linkUp = false;
-    if (!cfgSsid.length()) setBacklight(brightness / 6);   // else standaloneTick() takes over
+    if (!cfgSsid.length()) setBacklight(brightness / 6);
+    else soloLight(brightness ? SOLO_START_MS : 0);        // stay dark if the PC had the screen asleep
   }
 }
 
@@ -637,6 +638,7 @@ void setup() {
   lcdInit();
   bootScreen();
 
+  if (cfgSsid.length()) soloLight(SOLO_START_MS);          // until the PC app says hello
   wifiStart();
   timeStart();
   xTaskCreatePinnedToCore(netTask, "net", 12288, nullptr, 1, nullptr, 0);

@@ -106,7 +106,8 @@ Create `%USERPROFILE%\.discorddeck\wifi.json`:
 The app sends it to the board, which stores it in its own flash and joins the network (2.4 GHz
 only; the network name is case-sensitive). The log shows `Board Wi-Fi: ...` lines. From then on,
 when the PC app stops (PC off, asleep, or app closed), the board shows the voice channels and
-online list itself after about 6 seconds, updated every 30 seconds.
+online list itself after about 6 seconds, updated every 30 seconds. To save the backlight it dims
+to 5% after a minute; a tap lights it up for 15 minutes.
 
 The board must stay powered when the PC is off. Plug it into a USB charger, a powered hub, or a
 USB port that stays live in standby (many motherboards have a BIOS setting for this).
@@ -114,7 +115,7 @@ USB port that stays live in standby (many motherboards have a BIOS setting for t
 ## 8. Turn PC on (Wake-on-LAN)
 
 The PC-off screen shows a **TURN PC ON** button. Tap it twice within 4 seconds to send a magic
-packet to the PC. For it to work:
+packet to the PC (if the screen is dimmed, the first tap only lights it up). For it to work:
 
 - The PC must be on a **wired** network connection.
 - In the BIOS: turn **ErP** off and turn on **Wake on LAN** (sometimes called "Power on by PCIe").
